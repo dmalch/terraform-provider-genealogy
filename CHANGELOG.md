@@ -1,3 +1,26 @@
+## 0.26.7
+
+SECURITY:
+
+* `golang.org/x/net` v0.59.0 → v0.63.0. govulncheck reports 0.26.6 as reachable by
+  GO-2026-6603, GO-2026-6610, GO-2026-6611, GO-2026-6612 and GO-2026-6617. GO-2026-6860 and
+  GO-2026-6866 are in the same module but never called.
+* `golang.org/x/crypto` v0.57.0 → v0.59.0 (GO-2026-6354, GO-2026-6355, in `x/crypto/ssh`,
+  never called).
+* `google.golang.org/grpc` v1.83.2 → v1.85.0 and `github.com/hashicorp/go-plugin` v1.7.0 →
+  v1.8.0, the plugin-protocol stack Terraform talks to.
+
+DEPENDENCIES:
+
+* `golang.org/x/oauth2` v0.37.0 → v0.38.0.
+* Indirect dependencies brought to their latest minor versions, including
+  `terraform-registry-address` v0.5.1.
+* `github.com/dmalch/go-geni` stays at v1.31.1. Its `main` has only dependency bumps since then,
+  and the provider requires the newer versions itself.
+* CI and `make lint` pin golangci-lint v2.15.0.
+
+No provider code changed. Plans are unaffected.
+
 ## 0.26.6
 
 BUG FIXES:
