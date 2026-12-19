@@ -4,6 +4,7 @@ import (
 	"context"
 	"testing"
 
+	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -27,7 +28,6 @@ func validatorTestConfigFull(t *testing.T, partners, children, fosterChildren, a
 	t.Helper()
 
 	ctx := t.Context()
-	schemaResp := testSchema()
 
 	toSet := func(ids []string, field string) types.Set {
 		elems := make([]types.String, len(ids))
@@ -41,12 +41,26 @@ func validatorTestConfigFull(t *testing.T, partners, children, fosterChildren, a
 		return set
 	}
 
+	return validatorTestConfigSets(t,
+		toSet(partners, "partners"),
+		toSet(children, "children"),
+		toSet(fosterChildren, "foster_children"),
+		toSet(adoptedChildren, "adopted_children"),
+	)
+}
+
+func validatorTestConfigSets(t *testing.T, partners, children, fosterChildren, adoptedChildren types.Set) tfsdk.Config {
+	t.Helper()
+
+	ctx := t.Context()
+	schemaResp := testSchema()
+
 	model := ResourceModel{
 		ID:              types.StringValue("union-1"),
-		Partners:        toSet(partners, "partners"),
-		Children:        toSet(children, "children"),
-		FosterChildren:  toSet(fosterChildren, "foster_children"),
-		AdoptedChildren: toSet(adoptedChildren, "adopted_children"),
+		Partners:        partners,
+		Children:        children,
+		FosterChildren:  fosterChildren,
+		AdoptedChildren: adoptedChildren,
 		Marriage:        types.ObjectNull(event.EventModelAttributeTypes()),
 		Divorce:         types.ObjectNull(event.EventModelAttributeTypes()),
 	}
@@ -242,5 +256,116 @@ func TestValidateConfig(t *testing.T) {
 		r.ValidateConfig(t.Context(), req, resp)
 
 		Expect(resp.Diagnostics.HasError()).To(BeFalse())
+	})
+}
+
+func TestValidateConfig_UnknownMembers(t *testing.T) {
+	unknown := types.SetUnknown(types.StringType)
+	empty := types.SetValueMust(types.StringType, nil)
+	known := func(ids ...string) types.Set {
+		elems := make([]attr.Value, len(ids))
+		for i, id := range ids {
+			elems[i] = types.StringValue(id)
+		}
+		return types.SetValueMust(types.StringType, elems)
+	}
+
+	validate := func(t *testing.T, partners, children, fosterChildren, adoptedChildren types.Set) *resource.ValidateConfigResponse {
+		r := &Resource{}
+		req := resource.ValidateConfigRequest{
+			Config: validatorTestConfigSets(t, partners, children, fosterChildren, adoptedChildren),
+		}
+		resp := &resource.ValidateConfigResponse{}
+		r.ValidateConfig(t.Context(), req, resp)
+		return resp
+	}
+
+	t.Run("Unknown partners skip the member count check", func(t *testing.T) {
+		RegisterTestingT(t)
+
+		resp := validate(t, unknown, empty, empty, empty)
+
+		Expect(resp.Diagnostics.HasError()).To(BeFalse(), "%v", resp.Diagnostics)
+	})
+
+	t.Run("Unknown children skip the member count check", func(t *testing.T) {
+		RegisterTestingT(t)
+
+		resp := validate(t, empty, unknown, empty, empty)
+
+		Expect(resp.Diagnostics.HasError()).To(BeFalse(), "%v", resp.Diagnostics)
+	})
+
+	t.Run("Unknown foster children skip the member count check", func(t *testing.T) {
+		RegisterTestingT(t)
+
+		resp := validate(t, empty, empty, unknown, empty)
+
+		Expect(resp.Diagnostics.HasError()).To(BeFalse(), "%v", resp.Diagnostics)
+	})
+
+	t.Run("Unknown adopted children skip the member count check", func(t *testing.T) {
+		RegisterTestingT(t)
+
+		resp := validate(t, empty, empty, empty, unknown)
+
+		Expect(resp.Diagnostics.HasError()).To(BeFalse(), "%v", resp.Diagnostics)
+	})
+
+	t.Run("All member sets unknown skip the member count check", func(t *testing.T) {
+		RegisterTestingT(t)
+
+		resp := validate(t, unknown, unknown, unknown, unknown)
+
+		Expect(resp.Diagnostics.HasError()).To(BeFalse(), "%v", resp.Diagnostics)
+	})
+
+	t.Run("One known partner with unknown children is accepted", func(t *testing.T) {
+		RegisterTestingT(t)
+
+		resp := validate(t, known("profile-1"), unknown, empty, empty)
+
+		Expect(resp.Diagnostics.HasError()).To(BeFalse(), "%v", resp.Diagnostics)
+	})
+
+	t.Run("Known partners set of two unknown ids is accepted", func(t *testing.T) {
+		RegisterTestingT(t)
+
+		partners := types.SetValueMust(types.StringType, []attr.Value{
+			types.StringUnknown(), types.StringUnknown(),
+		})
+		null := types.SetNull(types.StringType)
+
+		resp := validate(t, partners, null, null, null)
+
+		Expect(resp.Diagnostics.HasError()).To(BeFalse(), "%v", resp.Diagnostics)
+	})
+
+	t.Run("Unknown children with omitted other sets skip the member count check", func(t *testing.T) {
+		RegisterTestingT(t)
+
+		null := types.SetNull(types.StringType)
+
+		resp := validate(t, null, unknown, null, null)
+
+		Expect(resp.Diagnostics.HasError()).To(BeFalse(), "%v", resp.Diagnostics)
+	})
+
+	t.Run("Too many known partners are still rejected while children are unknown", func(t *testing.T) {
+		RegisterTestingT(t)
+
+		resp := validate(t, known("profile-1", "profile-2", "profile-3"), unknown, empty, empty)
+
+		Expect(resp.Diagnostics.Errors()).To(HaveLen(1))
+		Expect(resp.Diagnostics.Errors()[0].Summary()).To(Equal("Too Many Partners"))
+	})
+
+	t.Run("Fewer than two known profiles are still rejected", func(t *testing.T) {
+		RegisterTestingT(t)
+
+		resp := validate(t, known("profile-1"), empty, empty, empty)
+
+		Expect(resp.Diagnostics.Errors()).To(HaveLen(1))
+		Expect(resp.Diagnostics.Errors()[0].Summary()).To(Equal("Insufficient Attribute Configuration"))
 	})
 }
