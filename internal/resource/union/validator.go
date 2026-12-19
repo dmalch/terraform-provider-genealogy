@@ -23,11 +23,18 @@ func (r *Resource) ValidateConfig(ctx context.Context, req resource.ValidateConf
 		)
 	}
 
+	// Members are unknown at plan time when they reference resources that are
+	// not created yet (e.g. profiles under for_each); the count is checked once
+	// every member set is known.
+	membersUnknown := data.Partners.IsUnknown() ||
+		data.Children.IsUnknown() ||
+		data.FosterChildren.IsUnknown() ||
+		data.AdoptedChildren.IsUnknown()
 	totalProfiles := len(data.Partners.Elements()) +
 		len(data.Children.Elements()) +
 		len(data.FosterChildren.Elements()) +
 		len(data.AdoptedChildren.Elements())
-	if totalProfiles < 2 {
+	if !membersUnknown && totalProfiles < 2 {
 		resp.Diagnostics.AddAttributeError(path.Root(fieldPartners),
 			"Insufficient Attribute Configuration",
 			"At least two profiles must be configured in either partners or children. "+
