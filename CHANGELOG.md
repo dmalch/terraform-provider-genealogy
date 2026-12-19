@@ -6,7 +6,7 @@ BUG FIXES:
   `partners`, `children`, `foster_children` or `adopted_children` is unknown, for example when the
   members are profiles created under `for_each` in the same plan. The check runs once every member
   set is known, so a union with too few profiles is then rejected during apply rather than at
-  plan. "Too Many Partners" is still checked for a known `partners`.
+  plan. "Too Many Partners" is still checked for a known `partners`. (#176)
 
 ## 0.26.7
 
