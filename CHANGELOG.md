@@ -1,4 +1,4 @@
-## 0.26.8 (Unreleased)
+## 0.26.8
 
 BUG FIXES:
 
