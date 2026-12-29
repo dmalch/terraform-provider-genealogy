@@ -54,8 +54,8 @@ Optional:
 - `city` (String) City name.
 - `country` (String) Country name.
 - `county` (String) County name.
-- `latitude` (Number) Latitude coordinate.
-- `longitude` (Number) Longitude coordinate.
+- `latitude` (Number) Latitude coordinate. Left out, it is read from Geni, and dropped when the address of the location changes.
+- `longitude` (Number) Longitude coordinate. Left out, it is read from Geni, and dropped when the address of the location changes.
 - `place_name` (String) Place name.
 - `state` (String) State name.
 - `street_address1` (String) First line of the street address.

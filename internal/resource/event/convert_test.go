@@ -407,6 +407,19 @@ func TestLocationElementFrom(t *testing.T) {
 		Expect(result.StreetAddress3).To(HaveValue(Equal("Building A")))
 	})
 
+	t.Run("an unknown coordinate is sent as 0, a null one is left out", func(t *testing.T) {
+		RegisterTestingT(t)
+
+		result := LocationElementFrom(&LocationModel{
+			City:      types.StringValue("Paris"),
+			Latitude:  types.Float64Unknown(),
+			Longitude: types.Float64Null(),
+		})
+
+		Expect(result.Latitude).To(HaveValue(Equal(0.0)))
+		Expect(result.Longitude).To(BeNil())
+	})
+
 	t.Run("nil returns nil", func(t *testing.T) {
 		RegisterTestingT(t)
 

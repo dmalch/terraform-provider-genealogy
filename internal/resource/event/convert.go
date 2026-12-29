@@ -51,6 +51,8 @@ func LocationElementFrom(locationModel *LocationModel) *geniprofile.LocationElem
 		return nil
 	}
 
+	// An unknown coordinate goes out as 0, which is how Geni stores a location
+	// without a point: ValueFloat64Pointer gives nil for a null value only.
 	return &geniprofile.LocationElement{
 		City:           locationModel.City.ValueStringPointer(),
 		Country:        locationModel.Country.ValueStringPointer(),

@@ -875,6 +875,79 @@ func TestAccProfile_updateProfileLocation(t *testing.T) {
 	})
 }
 
+// TestAccProfile_changedAddressDropsCoordinates moves an event to another
+// place: the point of the first one must not stay behind.
+func TestAccProfile_changedAddressDropsCoordinates(t *testing.T) {
+	config := func(location string) string {
+		return `
+			resource "geni_profile" "test" {
+			  names = {
+				"en-US" = {
+					first_name = "John"
+					last_name = "Doe"
+				}
+			  }
+			  gender = "male"
+			  alive  = false
+			  public = true
+			  birth = {
+				name     = "Birth of John Doe"
+				location = {` + location + `}
+			  }
+			}
+		`
+	}
+	coordinate := func(name string, check knownvalue.Check) statecheck.StateCheck {
+		return statecheck.ExpectKnownValue("geni_profile.test",
+			tfjsonpath.New("birth").AtMapKey("location").AtMapKey(name), check)
+	}
+
+	resource.Test(t, resource.TestCase{
+		ProtoV6ProviderFactories: testProtoV6ProviderFactories,
+		CheckDestroy:             testAccCheckProfileDestroy,
+		Steps: []resource.TestStep{
+			{
+				Config: config(`
+					city      = "New York"
+					country   = "USA"
+					latitude  = 40.7127
+					longitude = -74.0059
+				`),
+				ConfigStateChecks: []statecheck.StateCheck{
+					coordinate("latitude", knownvalue.Float64Exact(40.7127)),
+					coordinate("longitude", knownvalue.Float64Exact(-74.0059)),
+				},
+			},
+			{
+				// The same address without its coordinates: nothing to plan.
+				Config: config(`
+					city    = "New York"
+					country = "USA"
+				`),
+				PlanOnly: true,
+			},
+			{
+				Config: config(`
+					city    = "Boston"
+					country = "USA"
+				`),
+				ConfigStateChecks: []statecheck.StateCheck{
+					coordinate("latitude", knownvalue.Null()),
+					coordinate("longitude", knownvalue.Null()),
+				},
+			},
+			{
+				// What Geni answers to a read, not to the write: 0 is no point.
+				RefreshState: true,
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr("geni_profile.test", "birth.location.latitude", "0"),
+					resource.TestCheckResourceAttr("geni_profile.test", "birth.location.longitude", "0"),
+				),
+			},
+		},
+	})
+}
+
 func TestAccProfile_updateProfileDate(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		ProtoV6ProviderFactories: testProtoV6ProviderFactories,

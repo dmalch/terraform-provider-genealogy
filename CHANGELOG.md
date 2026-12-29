@@ -1,3 +1,19 @@
+## 0.26.9 (Unreleased)
+
+BUG FIXES:
+
+* **A location whose address changes no longer keeps the map point of the old place.** `latitude` and
+  `longitude` left out of the configuration were always planned as the values in state, so moving a
+  birth from one village to another sent the new name with the old coordinates. They are now kept only
+  while the address (`city`, `county`, `state`, `country`, `place_name`, `street_address1` to `3`)
+  stays the same. Once any of it changes, the update sends 0 in place of the old point, as a create
+  does, and the location is left without one. Correcting only the county or the state drops the
+  point too, one moved by hand on Geni included, and so does an apply that returns an address edited
+  on Geni to the configured one. The plan shows it as `latitude -> (known after apply)`; to keep a
+  point, configure both `latitude` and `longitude`. This covers every event, `current_residence` and a
+  document's `location`. A plan that changes no address is the same as before, and a point that is
+  already wrong stays until it is corrected on Geni or configured. (#180)
+
 ## 0.26.8
 
 BUG FIXES:
