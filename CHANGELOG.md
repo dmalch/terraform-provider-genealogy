@@ -12,7 +12,7 @@ BUG FIXES:
   on Geni to the configured one. The plan shows it as `latitude -> (known after apply)`; to keep a
   point, configure both `latitude` and `longitude`. This covers every event, `current_residence` and a
   document's `location`. A plan that changes no address is the same as before, and a point that is
-  already wrong stays until it is corrected on Geni or configured.
+  already wrong stays until it is corrected on Geni or configured. (#180)
 
 ## 0.26.8
 
