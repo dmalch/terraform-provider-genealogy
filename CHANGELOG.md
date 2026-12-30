@@ -1,4 +1,4 @@
-## 0.26.9 (Unreleased)
+## 0.26.9
 
 BUG FIXES:
 
@@ -13,6 +13,12 @@ BUG FIXES:
   point, configure both `latitude` and `longitude`. This covers every event, `current_residence` and a
   document's `location`. A plan that changes no address is the same as before, and a point that is
   already wrong stays until it is corrected on Geni or configured. (#180)
+
+DEPENDENCIES:
+
+* `golang.org/x/net` v0.63.0 → v0.65.0, `golang.org/x/crypto` v0.59.0 → v0.61.0, `golang.org/x/text`
+  v0.44.0 → v0.45.0 and `golang.org/x/sys` v0.50.0 → v0.51.0, with the test library
+  `github.com/onsi/gomega` v1.45.0 → v1.47.1. (#179)
 
 ## 0.26.8
 
