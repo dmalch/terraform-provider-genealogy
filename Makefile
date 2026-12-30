@@ -6,6 +6,11 @@ NC:=\033[0m # No Color
 GOLANGCI_LINT_VERSION := v2.15.0
 GOLANGCI_LINT := bin/golangci-lint
 
+# The Terraform that tfplugindocs exports the schema with. Pinned, so that make docs
+# downloads it from releases.hashicorp.com alone: without it tfplugindocs first asks
+# checkpoint-api.hashicorp.com for the latest version and fails while that is down.
+DOCS_TERRAFORM_VERSION := 1.17.3
+
 # VERSION and PLATFORM feed build-local's Terraform filesystem-mirror path, so it
 # always matches the latest release tag and the host platform instead of a stale
 # hardcoded value. VERSION falls back to 0.0.0-dev when no tag is reachable.
@@ -44,7 +49,7 @@ test:
 docs:
 	@echo "${WHITE}=====================${NC}"
 	@echo "${YELLOW}Generating docs...${NC}"
-	tfplugindocs generate --provider-name geni
+	tfplugindocs generate --provider-name geni --tf-version $(DOCS_TERRAFORM_VERSION)
 	@echo "${YELLOW}Generating docs...${NC} ${GREEN}Done${NC}"
 
 $(GOLANGCI_LINT):
